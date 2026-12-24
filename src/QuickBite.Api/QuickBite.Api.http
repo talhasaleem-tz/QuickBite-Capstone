@@ -1,0 +1,568 @@
+###############################################################################
+# QuickBite API - every user story, happy path and failure cases.
+#
+# How to use:
+#   1. Start the API (see README). Default URL below is for `dotnet run`.
+#      If you run everything in Docker, change @host to http://localhost:8080
+#   2. Run the requests from top to bottom (Visual Studio, Rider, or the
+#      VS Code "REST Client" extension). Later requests reuse ids returned by
+#      earlier ones (# @name ... and {{name.response.body.$.id}}).
+#
+# Seed data (fresh database):
+#   Restaurant 1 Spice Garden (Delhi, OPEN)    dishes 1-6 (6 = Mango Lassi, unavailable)
+#   Restaurant 2 Bombay Bites (Mumbai, OPEN)   dishes 7-10
+#   Restaurant 3 Chennai Tiffins (Chennai, CLOSED) dishes 11-12
+#   Restaurant 4 Delhi Darbar (Delhi, CLOSED)  dish 13
+#   Customers 1-3 (aarav.sharma@, priya.nair@, rohan.mehta@example.com)
+###############################################################################
+
+@host = http://localhost:5109
+@api = {{host}}/api
+
+
+###############################################################################
+# US-01 Onboard a restaurant
+###############################################################################
+
+### US-01 OK: create a restaurant -> 201, starts closed, Location header
+# @name newRestaurant
+POST {{api}}/restaurants
+Content-Type: application/json
+
+{
+  "name": "Punjab Grill",
+  "city": "Amritsar"
+}
+
+### US-01 FAIL: city missing -> 400
+POST {{api}}/restaurants
+Content-Type: application/json
+
+{
+  "name": "No City Cafe"
+}
+
+### US-01 FAIL: name longer than 100 characters -> 400
+POST {{api}}/restaurants
+Content-Type: application/json
+
+{
+  "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "city": "Delhi"
+}
+
+
+###############################################################################
+# US-02 Browse restaurants
+###############################################################################
+
+### US-02 OK: all restaurants, first page
+GET {{api}}/restaurants
+
+### US-02 OK: only open restaurants in Delhi
+GET {{api}}/restaurants?city=Delhi&isOpen=true
+
+### US-02 OK: sort by date joined, newest first, 2 per page
+GET {{api}}/restaurants?sortBy=joinedAt&sortDirection=desc&page=1&pageSize=2
+
+### US-02 FAIL: unsupported sort field -> 400
+GET {{api}}/restaurants?sortBy=city
+
+
+###############################################################################
+# US-03 View a restaurant
+###############################################################################
+
+### US-03 OK: details incl. number of available dishes
+GET {{api}}/restaurants/1
+
+### US-03 FAIL: unknown restaurant -> 404
+GET {{api}}/restaurants/99999
+
+
+###############################################################################
+# US-04 Open or close a restaurant
+###############################################################################
+
+### US-04 OK: open the new restaurant
+PATCH {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/open-status
+Content-Type: application/json
+
+{
+  "isOpen": true
+}
+
+### US-04 FAIL: unknown restaurant -> 404
+PATCH {{api}}/restaurants/99999/open-status
+Content-Type: application/json
+
+{
+  "isOpen": true
+}
+
+
+###############################################################################
+# US-05 Add a dish to the menu
+###############################################################################
+
+### US-05 OK: add a dish -> 201, available by default
+# @name newDish
+POST {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{
+  "name": "Amritsari Kulcha",
+  "description": "Stuffed bread with chole",
+  "price": 180,
+  "category": "MainCourse"
+}
+
+### US-05 OK: a second dish
+# @name newDish2
+POST {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes
+Content-Type: application/json
+
+{
+  "name": "Sweet Lassi",
+  "price": 90,
+  "category": "Beverage"
+}
+
+### US-05 FAIL: price 0 -> 400
+POST {{api}}/restaurants/1/dishes
+Content-Type: application/json
+
+{
+  "name": "Free Water",
+  "price": 0,
+  "category": "Beverage"
+}
+
+### US-05 FAIL: price above 10,000 -> 400
+POST {{api}}/restaurants/1/dishes
+Content-Type: application/json
+
+{
+  "name": "Gold Thali",
+  "price": 10000.01,
+  "category": "MainCourse"
+}
+
+### US-05 FAIL: unknown category -> 400
+POST {{api}}/restaurants/1/dishes
+Content-Type: application/json
+
+{
+  "name": "Mystery",
+  "price": 100,
+  "category": "Snack"
+}
+
+### US-05 FAIL: restaurant does not exist -> 404
+POST {{api}}/restaurants/99999/dishes
+Content-Type: application/json
+
+{
+  "name": "Soup",
+  "price": 100,
+  "category": "Starter"
+}
+
+
+###############################################################################
+# US-08 Browse a restaurant's menu
+###############################################################################
+
+### US-08 OK: whole menu of Spice Garden
+GET {{api}}/restaurants/1/dishes
+
+### US-08 OK: main courses up to Rs 300, available only, cheapest first
+GET {{api}}/restaurants/1/dishes?category=MainCourse&maxPrice=300&availableOnly=true&sortBy=price&sortDirection=asc
+
+### US-08 FAIL: unsupported sort field -> 400
+GET {{api}}/restaurants/1/dishes?sortBy=category
+
+### US-08 FAIL: unknown restaurant -> 404
+GET {{api}}/restaurants/99999/dishes
+
+
+###############################################################################
+# US-09 Sign up as a customer
+###############################################################################
+
+### US-09 OK: sign up -> 201
+# @name newCustomer
+POST {{api}}/customers
+Content-Type: application/json
+
+{
+  "fullName": "Neha Gupta",
+  "email": "neha.gupta@example.com",
+  "phone": "9811122233"
+}
+
+### US-09 FAIL: same email in different case -> 409
+POST {{api}}/customers
+Content-Type: application/json
+
+{
+  "fullName": "Neha G",
+  "email": "NEHA.GUPTA@Example.com",
+  "phone": "9811122233"
+}
+
+### US-09 FAIL: invalid email and 9-digit phone -> 400
+POST {{api}}/customers
+Content-Type: application/json
+
+{
+  "fullName": "Bad Data",
+  "email": "not-an-email",
+  "phone": "981112223"
+}
+
+
+###############################################################################
+# US-10 Place an order
+###############################################################################
+
+### US-10 OK: subtotal 360 (< 500) -> delivery fee 40, total 400
+# @name order1
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "restaurantId": {{newRestaurant.response.body.$.id}},
+  "items": [
+    { "dishId": {{newDish.response.body.$.id}}, "quantity": 2 }
+  ]
+}
+
+### US-10 OK: subtotal 500 -> free delivery, total 500
+# @name order2
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 1,
+  "items": [
+    { "dishId": 2, "quantity": 1 },
+    { "dishId": 5, "quantity": 4 }
+  ]
+}
+
+### US-10 OK: a third order (used for cancelling below)
+# @name order3
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "restaurantId": {{newRestaurant.response.body.$.id}},
+  "items": [
+    { "dishId": {{newDish2.response.body.$.id}}, "quantity": 1 }
+  ]
+}
+
+### US-10 FAIL: no dishes -> 400
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 1,
+  "items": []
+}
+
+### US-10 FAIL: same dish twice -> 400
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 1,
+  "items": [
+    { "dishId": 1, "quantity": 1 },
+    { "dishId": 1, "quantity": 2 }
+  ]
+}
+
+### US-10 FAIL: quantity 11 -> 400
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 1,
+  "items": [
+    { "dishId": 1, "quantity": 11 }
+  ]
+}
+
+### US-10 FAIL: customer does not exist -> 404
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 99999,
+  "restaurantId": 1,
+  "items": [
+    { "dishId": 1, "quantity": 1 }
+  ]
+}
+
+### US-10 FAIL: restaurant does not exist -> 404
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 99999,
+  "items": [
+    { "dishId": 1, "quantity": 1 }
+  ]
+}
+
+### US-10 FAIL: restaurant is closed (Chennai Tiffins) -> 422
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 3,
+  "items": [
+    { "dishId": 11, "quantity": 1 }
+  ]
+}
+
+### US-10 FAIL: dish unavailable (6) + dish from another restaurant (7) -> 422, names both
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "restaurantId": 1,
+  "items": [
+    { "dishId": 6, "quantity": 1 },
+    { "dishId": 7, "quantity": 1 }
+  ]
+}
+
+
+###############################################################################
+# US-06 Edit a dish  (after ordering, to show old orders do not change)
+###############################################################################
+
+### US-06 OK: change name and price
+PUT {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes/{{newDish.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Amritsari Kulcha Special",
+  "description": "Now with extra butter",
+  "price": 250,
+  "category": "MainCourse"
+}
+
+### US-06 CHECK: the order placed earlier still shows the old name and price
+GET {{api}}/orders/{{order1.response.body.$.id}}
+
+### US-06 FAIL: same rules as US-05 (empty name) -> 400
+PUT {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes/{{newDish.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": 250,
+  "category": "MainCourse"
+}
+
+### US-06 FAIL: dish does not exist -> 404
+PUT {{api}}/restaurants/1/dishes/99999
+Content-Type: application/json
+
+{
+  "name": "Ghost",
+  "price": 100,
+  "category": "Starter"
+}
+
+
+###############################################################################
+# US-07 Take a dish off sale
+###############################################################################
+
+### US-07 OK: mark unavailable
+PATCH {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes/{{newDish2.response.body.$.id}}/availability
+Content-Type: application/json
+
+{
+  "isAvailable": false
+}
+
+### US-07 FAIL: ordering the unavailable dish -> 422
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": {{newCustomer.response.body.$.id}},
+  "restaurantId": {{newRestaurant.response.body.$.id}},
+  "items": [
+    { "dishId": {{newDish2.response.body.$.id}}, "quantity": 1 }
+  ]
+}
+
+### US-07 OK: back on sale
+PATCH {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes/{{newDish2.response.body.$.id}}/availability
+Content-Type: application/json
+
+{
+  "isAvailable": true
+}
+
+
+###############################################################################
+# US-04 (continued) closing does not affect existing orders
+###############################################################################
+
+### US-04 OK: close the restaurant
+PATCH {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/open-status
+Content-Type: application/json
+
+{
+  "isOpen": false
+}
+
+### US-04 CHECK: the existing order is still there and unchanged
+GET {{api}}/orders/{{order1.response.body.$.id}}
+
+### US-04 CHECK: closed restaurant still appears when browsing
+GET {{api}}/restaurants?city=Amritsar
+
+
+###############################################################################
+# US-11 View an order
+###############################################################################
+
+### US-11 OK: full order details
+GET {{api}}/orders/{{order2.response.body.$.id}}
+
+### US-11 FAIL: unknown order -> 404
+GET {{api}}/orders/99999
+
+
+###############################################################################
+# US-13 Move an order forward
+###############################################################################
+
+### US-13 FAIL: skipping a step (Placed -> Delivered) -> 409
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "Delivered"
+}
+
+### US-13 OK: Placed -> Preparing
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "Preparing"
+}
+
+### US-14 FAIL: too late to cancel, already Preparing -> 409
+POST {{api}}/orders/{{order1.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Changed my mind"
+}
+
+### US-13 FAIL: going backwards (Preparing -> Placed) -> 409
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "Placed"
+}
+
+### US-13 OK: Preparing -> OutForDelivery
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "OutForDelivery"
+}
+
+### US-13 OK: OutForDelivery -> Delivered
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "Delivered"
+}
+
+### US-13 FAIL: Delivered is final -> 409
+PATCH {{api}}/orders/{{order1.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "Preparing"
+}
+
+### US-13 FAIL: unknown order -> 404
+PATCH {{api}}/orders/99999/status
+Content-Type: application/json
+
+{
+  "status": "Preparing"
+}
+
+
+###############################################################################
+# US-14 Cancel an order
+###############################################################################
+
+### US-14 OK: cancel a Placed order
+POST {{api}}/orders/{{order3.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Ordered by mistake"
+}
+
+### US-14 FAIL: already Cancelled -> 409
+POST {{api}}/orders/{{order3.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Again"
+}
+
+### US-14 FAIL: unknown order -> 404
+POST {{api}}/orders/99999/cancel
+Content-Type: application/json
+
+{
+  "reason": "Does not exist"
+}
+
+
+###############################################################################
+# US-12 See my order history
+###############################################################################
+
+### US-12 OK: newest first
+GET {{api}}/customers/{{newCustomer.response.body.$.id}}/orders
+
+### US-12 OK: only cancelled orders
+GET {{api}}/customers/{{newCustomer.response.body.$.id}}/orders?status=Cancelled
+
+### US-12 OK: customer with no orders -> empty list
+GET {{api}}/customers/3/orders
+
+### US-12 FAIL: unknown customer -> 404
+GET {{api}}/customers/99999/orders
