@@ -55,9 +55,11 @@ public class OrderStatusTests
     {
         var order = OrderWithStatus(OrderStatus.Placed);
 
-        order.Cancel(Now);
+        order.Cancel("Ordered by mistake", Now);
 
         Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.Equal("Ordered by mistake", order.CancellationReason); // US-16 AC2
+        Assert.Equal(Now, order.CancelledAt);
     }
 
     [Theory]
@@ -69,7 +71,7 @@ public class OrderStatusTests
     {
         var order = OrderWithStatus(status);
 
-        var error = Assert.Throws<ConflictException>(() => order.Cancel(Now));
+        var error = Assert.Throws<ConflictException>(() => order.Cancel("Too late", Now));
         Assert.Contains(status.ToString(), error.Message); // the response says why (US-14 AC2)
     }
 }

@@ -46,6 +46,7 @@ public class QuickBiteDbContext(DbContextOptions<QuickBiteDbContext> options) : 
             e.Property(o => o.Subtotal).HasPrecision(10, 2);
             e.Property(o => o.DeliveryFee).HasPrecision(10, 2);
             e.Property(o => o.Total).HasPrecision(10, 2);
+            e.Property(o => o.CancellationReason).HasMaxLength(250);
 
             // Order history is permanent: the database refuses to delete a customer
             // or restaurant that still has orders (Restrict, not Cascade).

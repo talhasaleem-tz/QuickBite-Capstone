@@ -33,9 +33,11 @@ public class OrdersController(OrderService orders) : ControllerBase
     public Task<OrderResponse> UpdateStatus(int id, UpdateOrderStatusRequest request, CancellationToken ct) =>
         orders.UpdateStatusAsync(id, request.Status!.Value, ct);
 
-    /// <summary>US-14 Cancel an order.</summary>
+    /// <summary>US-14 Cancel an order (US-16: with a reason).</summary>
     [HttpPost("{id:int}/cancel")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<OrderResponse> Cancel(int id, CancellationToken ct) => orders.CancelAsync(id, ct);
+    public Task<OrderResponse> Cancel(int id, CancelOrderRequest request, CancellationToken ct) =>
+        orders.CancelAsync(id, request.Reason, ct);
 }

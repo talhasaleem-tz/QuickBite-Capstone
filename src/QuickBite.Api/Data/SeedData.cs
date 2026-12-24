@@ -22,12 +22,12 @@ public static class SeedData
             Name = "Spice Garden", City = "Delhi", IsOpen = true, JoinedAt = joined,
             Dishes =
             [
-                new() { Name = "Paneer Tikka", Description = "Grilled cottage cheese with spices", Price = 220m, Category = DishCategory.Starter },
+                new() { Name = "Paneer Tikka", Description = "Grilled cottage cheese with spices", Price = 220m, Category = DishCategory.Starter, IsVegetarian = true },
                 new() { Name = "Butter Chicken", Description = "Creamy tomato chicken curry", Price = 340m, Category = DishCategory.MainCourse },
-                new() { Name = "Dal Makhani", Price = 260m, Category = DishCategory.MainCourse },
-                new() { Name = "Gulab Jamun", Description = "Two pieces", Price = 90m, Category = DishCategory.Dessert },
-                new() { Name = "Masala Chai", Price = 40m, Category = DishCategory.Beverage },
-                new() { Name = "Mango Lassi", Price = 110m, Category = DishCategory.Beverage, IsAvailable = false }
+                new() { Name = "Dal Makhani", Price = 260m, Category = DishCategory.MainCourse, IsVegetarian = true },
+                new() { Name = "Gulab Jamun", Description = "Two pieces", Price = 90m, Category = DishCategory.Dessert, IsVegetarian = true },
+                new() { Name = "Masala Chai", Price = 40m, Category = DishCategory.Beverage, IsVegetarian = true },
+                new() { Name = "Mango Lassi", Price = 110m, Category = DishCategory.Beverage, IsAvailable = false, IsVegetarian = true }
             ]
         };
 
@@ -36,10 +36,10 @@ public static class SeedData
             Name = "Bombay Bites", City = "Mumbai", IsOpen = true, JoinedAt = joined.AddDays(10),
             Dishes =
             [
-                new() { Name = "Vada Pav", Price = 60m, Category = DishCategory.Starter },
-                new() { Name = "Pav Bhaji", Description = "Spiced vegetable mash with buttered buns", Price = 180m, Category = DishCategory.MainCourse },
+                new() { Name = "Vada Pav", Price = 60m, Category = DishCategory.Starter, IsVegetarian = true },
+                new() { Name = "Pav Bhaji", Description = "Spiced vegetable mash with buttered buns", Price = 180m, Category = DishCategory.MainCourse, IsVegetarian = true },
                 new() { Name = "Chicken Biryani", Price = 320m, Category = DishCategory.MainCourse },
-                new() { Name = "Kulfi", Price = 80m, Category = DishCategory.Dessert }
+                new() { Name = "Kulfi", Price = 80m, Category = DishCategory.Dessert, IsVegetarian = true }
             ]
         };
 
@@ -48,8 +48,8 @@ public static class SeedData
             Name = "Chennai Tiffins", City = "Chennai", IsOpen = false, JoinedAt = joined.AddDays(20),
             Dishes =
             [
-                new() { Name = "Masala Dosa", Price = 150m, Category = DishCategory.MainCourse },
-                new() { Name = "Filter Coffee", Price = 50m, Category = DishCategory.Beverage }
+                new() { Name = "Masala Dosa", Price = 150m, Category = DishCategory.MainCourse, IsVegetarian = true },
+                new() { Name = "Filter Coffee", Price = 50m, Category = DishCategory.Beverage, IsVegetarian = true }
             ]
         };
 
@@ -58,7 +58,7 @@ public static class SeedData
             Name = "Delhi Darbar", City = "Delhi", IsOpen = false, JoinedAt = joined.AddDays(30),
             Dishes =
             [
-                new() { Name = "Chole Bhature", Price = 160m, Category = DishCategory.MainCourse }
+                new() { Name = "Chole Bhature", Price = 160m, Category = DishCategory.MainCourse, IsVegetarian = true }
             ]
         };
 

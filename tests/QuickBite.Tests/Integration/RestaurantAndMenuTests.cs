@@ -121,6 +121,28 @@ public class RestaurantAndMenuTests(QuickBiteApiFactory factory)
     }
 
     [Fact]
+    public async Task US15_dishes_can_be_marked_vegetarian_and_filtered()
+    {
+        var restaurant = await TestData.CreateRestaurantAsync(_client);
+        var veg = await _client.PostJsonAsync($"/api/restaurants/{restaurant.Id}/dishes",
+            new { name = "Palak Paneer", price = 240, category = "MainCourse", isVegetarian = true });
+        var nonVeg = await TestData.AddDishAsync(_client, restaurant.Id, 300m, "Mutton Curry"); // isVegetarian left out
+
+        // Edit: mark a dish vegetarian afterwards
+        var edited = await _client.PutAsync($"/api/restaurants/{restaurant.Id}/dishes/{nonVeg.Id}",
+            System.Net.Http.Json.JsonContent.Create(new { name = "Veg Curry", price = 200, category = "MainCourse", isVegetarian = true }));
+        var plain = await TestData.AddDishAsync(_client, restaurant.Id, 150m, "Chicken Tikka");
+
+        var menu = await (await _client.GetAsync($"/api/restaurants/{restaurant.Id}/dishes?vegetarianOnly=true&sortBy=name"))
+            .ReadAsync<PagedResult<DishResponse>>();
+
+        Assert.True((await veg.ReadAsync<DishResponse>()).IsVegetarian);
+        Assert.True((await edited.ReadAsync<DishResponse>()).IsVegetarian);
+        Assert.False(plain.IsVegetarian);
+        Assert.Equal(["Palak Paneer", "Veg Curry"], menu.Items.Select(d => d.Name));
+    }
+
+    [Fact]
     public async Task US08_bad_sort_is_400_and_unknown_restaurant_is_404()
     {
         var restaurant = await TestData.CreateRestaurantAsync(_client);

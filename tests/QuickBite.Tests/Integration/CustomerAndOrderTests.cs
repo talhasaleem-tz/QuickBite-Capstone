@@ -160,7 +160,7 @@ public class CustomerAndOrderTests(QuickBiteApiFactory factory)
         var customer = await TestData.CreateCustomerAsync(_client);
         var first = await TestData.PlaceOrderAsync(_client, customer.Id, restaurant.Id, (dish.Id, 1));
         var second = await TestData.PlaceOrderAsync(_client, customer.Id, restaurant.Id, (dish.Id, 2));
-        await _client.PostAsync($"/api/orders/{first.Id}/cancel", null);
+        await _client.PostJsonAsync($"/api/orders/{first.Id}/cancel", new { reason = "Changed my mind" });
 
         var all = await (await _client.GetAsync($"/api/customers/{customer.Id}/orders")).ReadAsync<PagedResult<OrderSummaryResponse>>();
         var cancelled = await (await _client.GetAsync($"/api/customers/{customer.Id}/orders?status=Cancelled"))
@@ -192,7 +192,7 @@ public class CustomerAndOrderTests(QuickBiteApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await _client.PatchJsonAsync($"{url}/status", new { status = "Preparing" })).StatusCode);
 
         // Too late to cancel now
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsync($"{url}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostJsonAsync($"{url}/cancel", new { reason = "Too slow" })).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await _client.PatchJsonAsync($"{url}/status", new { status = "OutForDelivery" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.PatchJsonAsync($"{url}/status", new { status = "Delivered" })).StatusCode);
@@ -209,10 +209,46 @@ public class CustomerAndOrderTests(QuickBiteApiFactory factory)
         var customer = await TestData.CreateCustomerAsync(_client);
         var order = await TestData.PlaceOrderAsync(_client, customer.Id, restaurant.Id, (dish.Id, 1));
 
-        var cancel = await _client.PostAsync($"/api/orders/{order.Id}/cancel", null);
-        var missing = await _client.PostAsync("/api/orders/999999/cancel", null);
+        var cancel = await _client.PostJsonAsync($"/api/orders/{order.Id}/cancel", new { reason = "Ordered by mistake" });
+        var missing = await _client.PostJsonAsync("/api/orders/999999/cancel", new { reason = "x" });
 
         Assert.Equal(OrderStatus.Cancelled, (await cancel.ReadAsync<OrderResponse>()).Status);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task US16_cancel_needs_a_reason_of_at_most_250_characters()
+    {
+        var restaurant = await TestData.CreateRestaurantAsync(_client);
+        var dish = await TestData.AddDishAsync(_client, restaurant.Id, 100m);
+        var customer = await TestData.CreateCustomerAsync(_client);
+        var order = await TestData.PlaceOrderAsync(_client, customer.Id, restaurant.Id, (dish.Id, 1));
+        var url = $"/api/orders/{order.Id}/cancel";
+
+        var noReason = await _client.PostJsonAsync(url, new { });
+        var blankReason = await _client.PostJsonAsync(url, new { reason = "   " });
+        var tooLong = await _client.PostJsonAsync(url, new { reason = new string('r', 251) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, blankReason.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
+    public async Task US16_order_details_show_reason_and_time_of_cancellation()
+    {
+        var restaurant = await TestData.CreateRestaurantAsync(_client);
+        var dish = await TestData.AddDishAsync(_client, restaurant.Id, 100m);
+        var customer = await TestData.CreateCustomerAsync(_client);
+        var order = await TestData.PlaceOrderAsync(_client, customer.Id, restaurant.Id, (dish.Id, 1));
+
+        Assert.Null(order.CancellationReason);
+        Assert.Null(order.CancelledAt);
+
+        await _client.PostJsonAsync($"/api/orders/{order.Id}/cancel", new { reason = "Restaurant too far" });
+        var details = await (await _client.GetAsync($"/api/orders/{order.Id}")).ReadAsync<OrderResponse>();
+
+        Assert.Equal("Restaurant too far", details.CancellationReason);
+        Assert.NotNull(details.CancelledAt);
     }
 }

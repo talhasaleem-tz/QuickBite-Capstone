@@ -47,6 +47,13 @@ public class UpdateOrderStatusRequest
     public OrderStatus? Status { get; init; }
 }
 
+/// <summary>US-16: a reason is required to cancel.</summary>
+public class CancelOrderRequest
+{
+    [Required(ErrorMessage = "A cancellation reason is required."), MaxLength(250)]
+    public string Reason { get; init; } = string.Empty;
+}
+
 /// <summary>GET /api/customers/{id}/orders?status=Placed&amp;page=1&amp;pageSize=10</summary>
 public class OrderHistoryQuery : PagingQuery
 {
@@ -69,7 +76,9 @@ public record OrderResponse(
     IReadOnlyList<OrderItemResponse> Items,
     decimal Subtotal,
     decimal DeliveryFee,
-    decimal Total);
+    decimal Total,
+    string? CancellationReason,
+    DateTimeOffset? CancelledAt);
 
 /// <summary>Short row for the order history list (US-12 AC3) - no dish list.</summary>
 public record OrderSummaryResponse(

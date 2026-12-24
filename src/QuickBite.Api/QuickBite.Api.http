@@ -566,3 +566,81 @@ GET {{api}}/customers/3/orders
 
 ### US-12 FAIL: unknown customer -> 404
 GET {{api}}/customers/99999/orders
+
+
+###############################################################################
+# SPRINT 2 - US-15 Vegetarian dishes
+###############################################################################
+
+### US-15 OK: add a vegetarian dish
+# @name vegDish
+POST {{api}}/restaurants/1/dishes
+Content-Type: application/json
+
+{
+  "name": "Malai Kofta",
+  "price": 280,
+  "category": "MainCourse",
+  "isVegetarian": true
+}
+
+### US-15 OK: edit a dish and mark it vegetarian
+PUT {{api}}/restaurants/{{newRestaurant.response.body.$.id}}/dishes/{{newDish2.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Sweet Lassi",
+  "price": 90,
+  "category": "Beverage",
+  "isVegetarian": true
+}
+
+### US-15 OK: menu shows isVegetarian for every dish
+GET {{api}}/restaurants/1/dishes
+
+### US-15 OK: vegetarian dishes only
+GET {{api}}/restaurants/1/dishes?vegetarianOnly=true
+
+
+###############################################################################
+# SPRINT 2 - US-16 Reason for cancellation
+###############################################################################
+
+### US-16 setup: place a new order to cancel
+# @name order4
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerId": 2,
+  "restaurantId": 2,
+  "items": [
+    { "dishId": 7, "quantity": 2 }
+  ]
+}
+
+### US-16 FAIL: no reason -> 400
+POST {{api}}/orders/{{order4.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+}
+
+### US-16 FAIL: reason longer than 250 characters -> 400
+POST {{api}}/orders/{{order4.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+}
+
+### US-16 OK: cancel with a reason
+POST {{api}}/orders/{{order4.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{
+  "reason": "Delivery time too long"
+}
+
+### US-16 CHECK: order details show the reason and cancellation time
+GET {{api}}/orders/{{order4.response.body.$.id}}

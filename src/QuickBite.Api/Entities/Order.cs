@@ -30,6 +30,10 @@ public class Order
     public decimal DeliveryFee { get; set; }
     public decimal Total { get; set; }
 
+    // Sprint 2, US-16. Null for orders that are not cancelled, and for orders cancelled before this change.
+    public string? CancellationReason { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
+
     public List<OrderItem> Items { get; set; } = [];
 
     /// <summary>
@@ -50,8 +54,8 @@ public class Order
         StatusChangedAt = now;
     }
 
-    /// <summary>US-14: the customer can cancel only while the order is Placed.</summary>
-    public void Cancel(DateTimeOffset now)
+    /// <summary>US-14: the customer can cancel only while the order is Placed. US-16: a reason is stored.</summary>
+    public void Cancel(string reason, DateTimeOffset now)
     {
         if (Status != OrderStatus.Placed)
             throw new ConflictException(
@@ -59,6 +63,8 @@ public class Order
 
         Status = OrderStatus.Cancelled;
         StatusChangedAt = now;
+        CancellationReason = reason;
+        CancelledAt = now;
     }
 
     /// <summary>The single allowed forward step, or null when the status is final.</summary>

@@ -55,6 +55,8 @@ public class DishService(QuickBiteDbContext db)
             dishes = dishes.Where(d => d.Price <= query.MaxPrice);
         if (query.AvailableOnly)
             dishes = dishes.Where(d => d.IsAvailable);
+        if (query.VegetarianOnly)
+            dishes = dishes.Where(d => d.IsVegetarian);
 
         var descending = query.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase);
         dishes = query.SortBy.ToLower() switch
@@ -68,7 +70,7 @@ public class DishService(QuickBiteDbContext db)
         };
 
         return await dishes
-            .Select(d => new DishResponse(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable))
+            .Select(d => new DishResponse(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian))
             .ToPagedResultAsync(query.Page, query.PageSize, ct);
     }
 
@@ -91,8 +93,9 @@ public class DishService(QuickBiteDbContext db)
         dish.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         dish.Price = request.Price;
         dish.Category = request.Category!.Value;
+        dish.IsVegetarian = request.IsVegetarian;
     }
 
     private static DishResponse ToResponse(Dish d) =>
-        new(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable);
+        new(d.Id, d.RestaurantId, d.Name, d.Description, d.Price, d.Category, d.IsAvailable, d.IsVegetarian);
 }

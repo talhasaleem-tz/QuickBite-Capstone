@@ -22,6 +22,9 @@ public class DishRequest
 
     [Required]
     public DishCategory? Category { get; init; }
+
+    /// <summary>US-15. Optional; leaving it out means not vegetarian.</summary>
+    public bool IsVegetarian { get; init; }
 }
 
 public class SetDishAvailabilityRequest
@@ -40,6 +43,9 @@ public class MenuQuery : PagingQuery
 
     public bool AvailableOnly { get; init; }
 
+    /// <summary>US-15 AC3.</summary>
+    public bool VegetarianOnly { get; init; }
+
     [RegularExpression("(?i)^(price|name)$", ErrorMessage = "sortBy must be 'price' or 'name'.")]
     public string SortBy { get; init; } = "name";
 
@@ -50,4 +56,5 @@ public class MenuQuery : PagingQuery
 // ---------- Responses ----------
 
 public record DishResponse(
-    int Id, int RestaurantId, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable);
+    int Id, int RestaurantId, string Name, string? Description, decimal Price, DishCategory Category, bool IsAvailable,
+    bool IsVegetarian);

@@ -107,7 +107,9 @@ public class OrderService(
                            .ToList(),
                        o.Subtotal,
                        o.DeliveryFee,
-                       o.Total))
+                       o.Total,
+                       o.CancellationReason,
+                       o.CancelledAt))
                    .FirstOrDefaultAsync(ct)
                ?? throw new NotFoundException($"Order {id} was not found.");
     }
@@ -145,13 +147,13 @@ public class OrderService(
         return await GetAsync(id, ct);
     }
 
-    /// <summary>US-14.</summary>
-    public async Task<OrderResponse> CancelAsync(int id, CancellationToken ct)
+    /// <summary>US-14 and US-16.</summary>
+    public async Task<OrderResponse> CancelAsync(int id, string reason, CancellationToken ct)
     {
         var order = await FindOrderAsync(id, ct);
         var oldStatus = order.Status;
 
-        order.Cancel(clock.GetUtcNow());
+        order.Cancel(reason.Trim(), clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Order {OrderId} status changed from {OldStatus} to {NewStatus}",
